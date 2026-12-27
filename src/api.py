@@ -1,9 +1,13 @@
 from fastapi import FastAPI, HTTPException
 from psycopg.rows import dict_row
+from fastapi.responses import FileResponse
+from pathlib import Path
 
 from db import connect
 
 GENES = {"BRCA1", "BRCA2", "TP53", "MLH1", "CFTR"}
+
+PAGE = Path(__file__).parent / "static" / "index.html"
 
 CHANGES_SQL = """
     SELECT
@@ -26,6 +30,10 @@ CHANGES_SQL = """
 """
 
 app = FastAPI(title="variant-drift")
+
+@app.get("/")
+def home():
+    return FileResponse(PAGE)
 
 @app.get("/genes/{gene}/changes")
 def gene_changes(gene: str):

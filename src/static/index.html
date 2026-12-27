@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>variant-drift</title>
+</head>
+
+<body>
+    <h1>Which variants changed classification?</h1>
+    <p>
+        ClinVar, December 2025 vs December 2026. For research and learning only.
+        Not for clinical use.
+    </p>
+
+    <label for="gene">Gene</label>
+    <select id="gene">
+        <option>BRCA1</option>
+        <option>BRCA2</option>
+        <option>TP53</option>
+        <option>MLH1</option>
+        <option>CFTR</option>
+    </select>
+
+    <label for="filter">Change</label>
+    <select id="filter">
+        <option value="">All changes</option>
+        <option value="uncertain-harmful">Uncertain to pathogenic or likely pathogenic</option>
+        <option value="uncertain-conflicting">Uncertain to conflicting</option>
+        <option value="conflicting-harmful">Conflicting to pathogenic or likely pathogenic</option>
+        <option value="conflicting-harmless">Conflicting to benign or likely benign</option>
+    </select>
+
+    <p>Links open the current ClinVar record, which may be newer than December 2026.</p>
+
+    <p id="summary"></p>
+    <table>
+        <thead>
+            <tr>
+                <th>Variant</th>
+                <th>Before</th>
+                <th>After</th>
+            </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+    </table>
+
+    <script>
+        const gene = document.getElementById("gene");
+        const summary = document.getElementById("summary");
+        const rows = document.getElementById("rows");
+
+        const filter = document.getElementById("filter");
+        let changes = [];
+
+        async function show() {
+            const wanted = gene.value;
+            summary.textContent = "Loading...";
+            rows.replaceChildren();
+            changes = [];
+            try {
+                const response = await fetch(`/genes/${wanted}/changes`);
+                if (!response.ok) throw new Error(response.status);
+                const data = await response.json();
+                if (wanted !== gene.value) return; // user has moved on
+                changes = data.changes;
+                render();
+            } catch {
+                if (wanted === gene.value)
+                    summary.textContent = "Could not load changes.";
+            }
+        }
+
+        function render() {
+            const visible = changes.filter(
+                (c) =>
+                    !filter.value || `${c.old_group}-${c.new_group}` === filter.value
+            );
+            summary.textContent = `${visible.length} of ${changes.length} changes in ${gene.value}`;
+            rows.replaceChildren();
+            for (const change of visible) {
+                const row = rows.insertRow();
+                const link = document.createElement("a");
+                link.href = `https://www.ncbi.nlm.nih.gov/clinvar/variation/${change.variation_id}/`;
+                link.textContent = change.name;
+                row.insertCell().append(link);
+                row.insertCell().textContent = change.old_label;
+                row.insertCell().textContent = change.new_label;
+            }
+        }
+
+        gene.addEventListener("change", show);
+        filter.addEventListener("change", render);
+        show();
+    </script>
+</body>
+
+</html>
