@@ -5,6 +5,53 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>variant-drift</title>
+    <style>
+        body {
+            font-family: system-ui, sans-serif;
+            max-width: 960px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+            color: #1f2933;
+            background: #fff;
+        }
+
+        select {
+            font: inherit;
+            padding: 0.3rem;
+            margin: 0 1rem 0.5rem 0.3rem;
+            max-width: 100%;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 0.5rem;
+            border-bottom: 1px solid #d9e2ec;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .harmful {
+            color: #b42318;
+        }
+
+        .harmless {
+            color: #1b6e3c;
+        }
+
+        .uncertain {
+            color: #8a5300;
+        }
+
+        .conflicting {
+            color: #6941c6;
+        }
+    </style>
 </head>
 
 <body>
@@ -67,6 +114,7 @@
                 changes = data.changes;
                 render();
             } catch {
+                console.error(error);
                 if (wanted === gene.value)
                     summary.textContent = "Could not load changes.";
             }
@@ -85,8 +133,14 @@
                 link.href = `https://www.ncbi.nlm.nih.gov/clinvar/variation/${change.variation_id}/`;
                 link.textContent = change.name;
                 row.insertCell().append(link);
-                row.insertCell().textContent = change.old_label;
-                row.insertCell().textContent = change.new_label;
+
+                const before = row.insertCell();
+                before.textContent = change.old_label;
+                before.className = change.old_group;
+
+                const after = row.insertCell();
+                after.textContent = change.new_label;
+                after.className = change.new_group;
             }
         }
 
