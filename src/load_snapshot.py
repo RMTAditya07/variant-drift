@@ -4,9 +4,7 @@ import sys
 from collections import Counter
 import re
 from datetime import date, datetime
-import os
-import psycopg
-from dotenv import load_dotenv
+from db import connect
 
 INSERT_SQL = """
     INSERT INTO variant_snapshot( release_date, variation_id, gene_symbol, name, clinical_significance, review_status, number_submitters, last_evaluated)
@@ -58,14 +56,7 @@ def read_variants(path):
 
 def load(rows, release_date):
     """Replace one release in the table, all or nothing"""
-    load_dotenv()
-    with psycopg.connect(
-        host="localhost",
-        port=os.environ["POSTGRES_PORT"],
-        user=os.environ["POSTGRES_USER"],
-        password=os.environ["POSTGRES_PASSWORD"],
-        dbname=os.environ["POSTGRES_DB"],
-    ) as conn, conn.cursor() as cur:
+    with connect() as conn, conn.cursor() as cur:
         cur.execute(
             "DELETE FROM variant_snapshot WHERE release_date = %s",
             (release_date,),
